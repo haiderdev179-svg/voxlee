@@ -28,7 +28,7 @@ function ControlsPanel() {
         
         {/* Mic Selector */}
         <div className="flex-1 sm:flex-none min-w-0 sm:px-2">
-          <MicSelector
+          {/* <MicSelector
             value={selectedDevice}
             onValueChange={setSelectedDevice}
             // Pass global mute state here to reflect UI changes in the selector too
@@ -38,7 +38,7 @@ function ControlsPanel() {
             }} 
             disabled={isConnecting}
             className="w-full sm:w-auto" 
-          />
+          /> */}
         </div>
 
         <div className="hidden sm:block w-px h-8 mx-1" />

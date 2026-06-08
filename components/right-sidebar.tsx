@@ -22,7 +22,7 @@ function RightSidebar() {
       sender: "user",
     },
     {
-      text: "I'm TalkGyan AI Assistant",
+      text: "I'm Voxlee AI Assistant",
       isPartial: false,
       sender: "assistant",
     },

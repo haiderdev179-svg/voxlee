@@ -51,7 +51,7 @@ export function Navbar() {
           <div className="relative h-11 w-11 overflow-hidden rounded-md">
             <Image
               src="/logo.png"
-              alt="TalkGyan AI"
+              alt="Voxlee AI"
               fill
               className="object-contain"
               priority
@@ -59,8 +59,8 @@ export function Navbar() {
           </div>
 
           <span className="text-lg md:text-xl font-semibold tracking-tight">
-            Talk
-            <span className="text-primary">Gyan</span> AI
+            Vox
+            <span className="text-primary">lee</span> AI
           </span>
         </Link>
 
