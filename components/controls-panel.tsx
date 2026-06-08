@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2, Mic, MicOff, PhoneOff } from "lucide-react";
+import { useState, useEffect } from "react";
 
+import { Loader2, Mic, MicOff, PhoneOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConnectionState } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,10 @@ function ControlsPanel() {
   const isConnected = false;
   const isConnecting = false;
   const isMuted = false;
+
+  useEffect(()=> {
+    console.log(selectedDevice)
+  }, [selectedDevice])  
 
 
   return (
@@ -28,7 +32,7 @@ function ControlsPanel() {
         
         {/* Mic Selector */}
         <div className="flex-1 sm:flex-none min-w-0 sm:px-2">
-          {/* <MicSelector
+          <MicSelector
             value={selectedDevice}
             onValueChange={setSelectedDevice}
             // Pass global mute state here to reflect UI changes in the selector too
@@ -38,7 +42,7 @@ function ControlsPanel() {
             }} 
             disabled={isConnecting}
             className="w-full sm:w-auto" 
-          /> */}
+          />
         </div>
 
         <div className="hidden sm:block w-px h-8 mx-1" />
