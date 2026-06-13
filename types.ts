@@ -17,7 +17,6 @@ export interface AudioVolume {
   output: number;
 }
 
-
 export interface LiveManagerCallbacks {
   onStateChange: (state: ConnectionState) => void;
   onTranscript: (

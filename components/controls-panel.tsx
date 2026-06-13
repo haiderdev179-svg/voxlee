@@ -7,8 +7,13 @@ import { cn } from "@/lib/utils";
 import { ConnectionState } from "@/types";
 import { Button } from "@/components/ui/button";
 import { MicSelector } from "@/components/ui/mic-selector";
+import { useAudioStore } from "./store/useAudioStore";
 
 function ControlsPanel() {
+
+  //Destructuring with the hook 
+  const {connect} = useAudioStore();
+
   const [selectedDevice, setSelectedDevice] = useState<string>("");
   
   const isConnected = false;
@@ -72,9 +77,7 @@ function ControlsPanel() {
           {/* 2. CONNECT / DISCONNECT BUTTON */}
           {!isConnected && !isConnecting ? (
             <Button
-              onClick={()=>{
-
-              }}
+              onClick={connect}
               size="lg"
               className={cn(
                 "rounded-xl sm:rounded-full",
