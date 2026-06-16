@@ -8,7 +8,7 @@ export const AVAILABLE_TOPICS = [
   "Business Meeting",
   "Travel & Directions",
   "Job Interview",
-  "Ordering Food",
+  "Ordering Food",  
   "Daily Routine",
   "Movies & Hobbies",
 ];
