@@ -101,6 +101,10 @@ export class LiveManager {
   async handleMessage(message: LiveServerMessage) {
     //Getting Server Content
     const serverContent = message.serverContent;
+
+    if(serverContent?.interrupted){
+      this.stopAllAudio();
+    }
     
     //Getting base64 Data
     const base64Data= serverContent?.modelTurn?.parts?.[0].inlineData?.data;
@@ -123,7 +127,7 @@ export class LiveManager {
       this.outputAudioContext,
       OUTPUT_SAMPLE_RATE,
       1,   
-    )
+    );
 
     //Creating a buffer source from this audio buffer
     const source = this.outputAudioContext?.createBufferSource()
@@ -147,5 +151,20 @@ export class LiveManager {
 
     this.sources.add(source);
   };
+
+  async stopAllAudio(){
+    this.sources.forEach((source)=> {
+      try {
+        source.stop();
+      } catch {}
+    });
+
+    this.sources.clear();
+
+    if(this.outputAudioContext){
+      this.nextStartTime = this.outputAudioContext?.currentTime;
+    };
+
+  }
 
 };
