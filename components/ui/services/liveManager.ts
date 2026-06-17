@@ -1,6 +1,6 @@
 import {INPUT_SAMPLE_RATE, MODEL, OUTPUT_SAMPLE_RATE} from '@/lib/constants'
-import { GoogleGenAI, Modality, Session } from "@google/genai";
-import { createPCMBlob } from "@/lib/audioUtils";
+import { GoogleGenAI, LiveServerMessage, Modality, Session } from "@google/genai";
+import { base64ToUint8Array, createPCMBlob, decodeAudioData } from "@/lib/audioUtils";
 
 export class LiveManager {
   private ai: GoogleGenAI;  
@@ -11,6 +11,8 @@ export class LiveManager {
   private mediaStream: MediaStream | null = null;
   private workletNode: AudioWorkletNode | null = null;
   private inputSource: MediaStreamAudioSourceNode | null = null;
+  private nextStartTime: number = 0; 
+  private sources = new Set<AudioBufferSourceNode>();
 
   constructor() {
     this.ai = new GoogleGenAI({
@@ -32,7 +34,7 @@ export class LiveManager {
       config: config,
       callbacks: {
         onopen: () => console.log("Connected to Gemini Live API"),
-        onmessage: (message) => {console.log("message", message)},
+        onmessage: this.handleMessage.bind(this),
         onerror: (e) => console.error("Error:", e.message),
         onclose: (e) => console.log("Closed:", e.reason),
       },
@@ -67,9 +69,9 @@ export class LiveManager {
     // }
 
     this.workletNode.port.onmessage = (event) => {
-      console.log("🎤 Audio chunk received", event.data);
+      // console.log("🎤 Audio chunk received", event.data);
       const audioData = createPCMBlob(event.data as Float32Array);
-      this.activeSession?.sendRealtimeInput({
+      this.activeSession?.sendRealtimeInput({  
         audio: {
           data: audioData,
           mimeType: `audio/pcm;rate=${INPUT_SAMPLE_RATE}`,
@@ -93,7 +95,57 @@ export class LiveManager {
 
     this.inputSource.connect(this.workletNode);
 
-    console.log("session", this.activeSession)
-  }
+    console.log("session", this.activeSession);
+  };
+
+  async handleMessage(message: LiveServerMessage) {
+    //Getting Server Content
+    const serverContent = message.serverContent;
+    
+    //Getting base64 Data
+    const base64Data= serverContent?.modelTurn?.parts?.[0].inlineData?.data;
+
+    if(!base64Data) return;
+    await this.playAudioChunk(base64Data as string);
+
+    console.log("output context", this.outputAudioContext);
+    
+  };
+
+  async playAudioChunk(audioData: string) {
+    const uintData = base64ToUint8Array(audioData);
+
+    if(!this.outputAudioContext || !this.outputNode) return;
+
+    //This will create audio buffer 
+    const audioBuffer = await decodeAudioData(
+      uintData,
+      this.outputAudioContext,
+      OUTPUT_SAMPLE_RATE,
+      1,   
+    )
+
+    //Creating a buffer source from this audio buffer
+    const source = this.outputAudioContext?.createBufferSource()
+
+    source.buffer = audioBuffer;
+    source.connect(this.outputNode);
+
+    // source.start(this.nextStartTime);
+    const currentTime = this.outputAudioContext.currentTime;
+    if (this.nextStartTime < currentTime) {
+      this.nextStartTime = currentTime;
+    }
+    source.start(this.nextStartTime);
+
+    this.nextStartTime += audioBuffer.duration;
+
+    source.addEventListener('ended', () => {
+      this.sources.delete(source)
+
+    });
+
+    this.sources.add(source);
+  };
+
 };
- 
