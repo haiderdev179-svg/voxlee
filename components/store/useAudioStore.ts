@@ -2,12 +2,22 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { LiveManager } from "../ui/services/liveManager";
 import { AudioVolume, ConnectionState, TranscriptItem } from "@/types";
+import { AVAILABLE_LANGUAGES, AVAILABLE_PROFICIENCY_LEVELS, AVAILABLE_TOPICS, AVAILABLE_VOICES } from "@/lib/constants";
 
 type AudioStore = {
   connectionState: ConnectionState;
   error: string | null;
   isMuted: boolean;
   liveManagerInstance: LiveManager | null;
+  selectedLanguage : string;
+  selectedProficiencyLevel : string;
+  selectedTopic : string;
+  selectedAssistantVoice : string;
+  setSelectedLanguage: (lang: string)=> void;
+  setSelectedProficiencyLevel: (prof: string)=> void;
+  setSelectedTopic: (topic: string)=> void;
+  setSelectedAssistantVoice: (voice: string)=> void;
+
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   toggleMute: () => void;
@@ -23,6 +33,24 @@ export const useAudioStore = create<AudioStore>()(
     isMuted: false,
     transcript: [],
     audioVolume: { input: 0, output: 0 },
+    selectedLanguage: AVAILABLE_LANGUAGES[0].code,
+    selectedProficiencyLevel: AVAILABLE_PROFICIENCY_LEVELS[0].label,
+    selectedTopic: AVAILABLE_TOPICS[0],
+    selectedAssistantVoice: AVAILABLE_VOICES[0].name,
+
+    setSelectedLanguage: (lang: string) => {
+      set({selectedLanguage: lang})
+    },
+    setSelectedProficiencyLevel: (prof: string) => {
+      set({selectedProficiencyLevel: prof})
+    },
+    setSelectedTopic: (topic: string) => {
+      set({selectedTopic: topic})
+    },
+    setSelectedAssistantVoice: (voice: string) => {
+      set({selectedAssistantVoice: voice})
+    },
+
     toggleMute: () => {
       const state = get();
       const newState = !state.isMuted;
@@ -106,7 +134,7 @@ export const useAudioStore = create<AudioStore>()(
       if(state.liveManagerInstance){
          state.liveManagerInstance.disconnect();
        
-         set({liveManagerInstance: undefined});
+         set({liveManagerInstance: null});
 
          set({connectionState: ConnectionState.DISCONNECTED});
 
