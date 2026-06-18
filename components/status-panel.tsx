@@ -3,12 +3,14 @@
 import { cn } from "@/lib/utils";
 import { ConnectionState } from "@/types";
 import { AlertCircle } from "lucide-react";
+import { useAudioStore } from "./store/useAudioStore";
 
 function StatusPanel() {
 
-  const isConnected = true;
-  const isConnecting = false;
-  const error = false;
+  const {connectionState, error} = useAudioStore();
+  const isConnected = connectionState === ConnectionState.CONNECTED;
+  const isConnecting = connectionState === ConnectionState.CONNECTING;
+  // const error = false;
 
   return (
     <div className="absolute top-6 left-0 right-0 flex flex-col items-center gap-4 z-20 pointer-events-none">

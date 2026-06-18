@@ -23,11 +23,11 @@ export const metadata: Metadata = {
   keywords: "voxlee,voicechat,voxlee ai",
   authors: [
     {
-      name: "codersgyan",
+      name: "haiderally",
       url: BASE_URL,
     },
   ],
-  creator: "codersgyan",
+  creator: "haiderally",
   openGraph: {
     type: "website",
     locale: "en_US",

@@ -21,7 +21,7 @@ export interface LiveManagerCallbacks {
   onStateChange: (state: ConnectionState) => void;
   onTranscript: (
     sender: "user" | "model",
-    text: string,
+    text: string, 
     isPartial: boolean
   ) => void;
   onAudioLevel: (level: number, type: "input" | "output") => void;

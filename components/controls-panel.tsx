@@ -12,13 +12,15 @@ import { useAudioStore } from "./store/useAudioStore";
 function ControlsPanel() {
 
   //Destructuring with the hook 
-  const {connect} = useAudioStore();
-
+  const {connect, connectionState} = useAudioStore();
+ 
   const [selectedDevice, setSelectedDevice] = useState<string>("");
-  
-  const isConnected = false;
-  const isConnecting = false;
+ 
+  const isConnected = connectionState === ConnectionState.CONNECTED;
+  const isConnecting = connectionState === ConnectionState.CONNECTING;
   const isMuted = false;
+  
+
 
   useEffect(()=> {
     console.log(selectedDevice)

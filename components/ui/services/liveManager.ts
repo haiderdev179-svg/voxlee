@@ -1,6 +1,7 @@
 import {INPUT_SAMPLE_RATE, MODEL, OUTPUT_SAMPLE_RATE} from '@/lib/constants'
 import { GoogleGenAI, LiveServerMessage, Modality, Session } from "@google/genai";
 import { base64ToUint8Array, createPCMBlob, decodeAudioData } from "@/lib/audioUtils";
+import { LiveManagerCallbacks, ConnectionState } from '@/types';
 
 export class LiveManager {
   private ai: GoogleGenAI;  
@@ -13,89 +14,108 @@ export class LiveManager {
   private inputSource: MediaStreamAudioSourceNode | null = null;
   private nextStartTime: number = 0; 
   private sources = new Set<AudioBufferSourceNode>();
+  private callbacks: LiveManagerCallbacks; 
 
-  constructor() {
+  constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
         // Important: This is just for testing. In production we will use (ephemeral tokens)
         apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY,
-    })
+    });
+
+    this.callbacks = callbacks;
   };
 
   async startSession() {
-    console.log("starting the session");
+     try {
+       console.log("starting the session");
 
-    const config = {
-       responseModalities: [Modality.AUDIO],
-       systemInstruction:"You are a helpful and friendly Ai Assistant."
-    };
- 
-    this.activeSession = await this.ai.live.connect({
-      model: MODEL,
-      config: config,
-      callbacks: {
-        onopen: () => console.log("Connected to Gemini Live API"),
-        onmessage: this.handleMessage.bind(this),
-        onerror: (e) => console.error("Error:", e.message),
-        onclose: (e) => console.log("Closed:", e.reason),
-      },
-    });
+       this.callbacks.onStateChange(ConnectionState.CONNECTING)
 
-    this.inputAudioContext =  new AudioContext({
-      sampleRate: INPUT_SAMPLE_RATE,
-    });
-    this.outputAudioContext = new AudioContext({
-      sampleRate: OUTPUT_SAMPLE_RATE,
-    });
+       const config = {
+         responseModalities: [Modality.AUDIO],
+         systemInstruction: "You are a helpful and friendly Ai Assistant."
+       };
 
-    if(this.inputAudioContext.state === 'suspended'){
-      this.inputAudioContext.resume();
-    };
+       this.activeSession = await this.ai.live.connect({
+         model: MODEL,
+         config: config,
+         callbacks: {
+           onopen: () => {
+             this.callbacks.onStateChange(ConnectionState.CONNECTED);
+           },
+           onmessage: this.handleMessage.bind(this),
+           onerror: (e) => {
+             this.callbacks.onStateChange(ConnectionState.ERROR);
+             this.callbacks.onError("Could not connected.")
+           },
+           onclose: (e) => console.log("Closed:", e.reason),
+         },
+       });
 
-    this.outputNode = this.outputAudioContext.createGain();
-    //Now we have to connect outputNode to outputContext
-    this.outputNode.connect(this.outputAudioContext.destination);
 
-    await this.inputAudioContext.audioWorklet.addModule(
-      "/worklets/mic-processor.js",
-    );
 
-    this.workletNode = new AudioWorkletNode(
-      this.inputAudioContext,
-      "mic-processor",
-    );
+       this.inputAudioContext = new AudioContext({
+         sampleRate: INPUT_SAMPLE_RATE,
+       });
+       this.outputAudioContext = new AudioContext({
+         sampleRate: OUTPUT_SAMPLE_RATE,
+       });
 
-    // this.workletNode.port.onmessage = (event) => {
-    //   console.log("Received message from the Audio Thread!", event)
-    // }
+       if (this.inputAudioContext.state === 'suspended') {
+         this.inputAudioContext.resume();
+       };
 
-    this.workletNode.port.onmessage = (event) => {
-      // console.log("🎤 Audio chunk received", event.data);
-      const audioData = createPCMBlob(event.data as Float32Array);
-      this.activeSession?.sendRealtimeInput({  
-        audio: {
-          data: audioData,
-          mimeType: `audio/pcm;rate=${INPUT_SAMPLE_RATE}`,
-        }
-      });
-    };
+       this.outputNode = this.outputAudioContext.createGain();
+       //Now we have to connect outputNode to outputContext
+       this.outputNode.connect(this.outputAudioContext.destination);
 
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        sampleRate: INPUT_SAMPLE_RATE,
-        channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      }
-    });
+       await this.inputAudioContext.audioWorklet.addModule(
+         "/worklets/mic-processor.js",
+       );
 
-    this.inputSource = this.inputAudioContext.createMediaStreamSource(
-      this.mediaStream,
-    ); 
+       this.workletNode = new AudioWorkletNode(
+         this.inputAudioContext,
+         "mic-processor",
+       );
 
-    this.inputSource.connect(this.workletNode);
+       // this.workletNode.port.onmessage = (event) => {
+       //   console.log("Received message from the Audio Thread!", event)
+       // }
 
-    console.log("session", this.activeSession);
+       this.workletNode.port.onmessage = (event) => {
+         // console.log("🎤 Audio chunk received", event.data);
+         const audioData = createPCMBlob(event.data as Float32Array);
+         this.activeSession?.sendRealtimeInput({
+           audio: {
+             data: audioData,
+             mimeType: `audio/pcm;rate=${INPUT_SAMPLE_RATE}`,
+           }
+         });
+       };
+
+       this.mediaStream = await navigator.mediaDevices.getUserMedia({
+         audio: {
+           sampleRate: INPUT_SAMPLE_RATE,
+           channelCount: 1,
+           echoCancellation: true,
+           noiseSuppression: true,
+           autoGainControl: true,
+         }
+       });
+
+       this.inputSource = this.inputAudioContext.createMediaStreamSource(
+         this.mediaStream,
+       );
+
+       this.inputSource.connect(this.workletNode);
+
+       console.log("session", this.activeSession);
+     } catch (e) {
+        console.log(e);
+        this.callbacks.onStateChange(ConnectionState.ERROR);
+        this.callbacks.onError("Could not connected.");
+
+     }
   };
 
   async handleMessage(message: LiveServerMessage) {

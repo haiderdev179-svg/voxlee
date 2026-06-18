@@ -35,7 +35,10 @@ export const useAudioStore = create<AudioStore>()(
             // create LiveManager (singleton)
             let manager = state.liveManagerInstance;
             if(!manager){
-                manager = new LiveManager();
+                manager = new LiveManager({
+                    onStateChange: (state) => set({connectionState: state}),
+                    onError: (err) => set({error: err}),
+                });
                 set({ liveManagerInstance: manager });            }
             
             // create session
