@@ -12,16 +12,13 @@ import { useAudioStore } from "./store/useAudioStore";
 function ControlsPanel() {
 
   //Destructuring with the hook 
-  const {connect, connectionState} = useAudioStore();
+  const {connect, connectionState, toggleMute, isMuted} = useAudioStore();
  
   const [selectedDevice, setSelectedDevice] = useState<string>("");
  
   const isConnected = connectionState === ConnectionState.CONNECTED;
   const isConnecting = connectionState === ConnectionState.CONNECTING;
-  const isMuted = false;
   
-
-
   useEffect(()=> {
     console.log(selectedDevice)
   }, [selectedDevice])  
@@ -60,9 +57,7 @@ function ControlsPanel() {
           {/* 1. MUTE BUTTON (Visible only when Connected) */}
           {isConnected && (
             <Button
-              onClick={()=>{
-
-              }}
+              onClick={toggleMute}
               variant={"secondary"}
               size="icon"
               className={cn(
