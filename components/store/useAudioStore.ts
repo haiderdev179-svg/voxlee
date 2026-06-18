@@ -9,6 +9,7 @@ type AudioStore = {
   isMuted: boolean;
   liveManagerInstance: LiveManager | null;
   connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
   toggleMute: () => void;
   transcript: TranscriptItem[];
   audioVolume: AudioVolume;
@@ -100,5 +101,16 @@ export const useAudioStore = create<AudioStore>()(
       // create session
       manager.startSession();
     },
+    disconnect: async ()=> {
+      const state = get();
+      if(state.liveManagerInstance){
+         state.liveManagerInstance.disconnect();
+       
+         set({liveManagerInstance: undefined});
+
+         set({connectionState: ConnectionState.DISCONNECTED});
+
+    };
+    }
   })),
 );

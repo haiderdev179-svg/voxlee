@@ -170,11 +170,7 @@ export class LiveManager {
         );
         this.outputTranscription = "";
       }
-    }
-
-    // console.log("input transcription:", serverContent?.inputTranscription)
-    // console.log("output transcription:", serverContent?.outputTranscription)
-    
+    };
     
     //Getting base64 Data
     const base64Data= serverContent?.modelTurn?.parts?.[0].inlineData?.data;
@@ -243,6 +239,25 @@ export class LiveManager {
         track.enabled = !isMuted;
       });
     };
+  };
+
+  disconnect(){
+    this.stopAllAudio();
+
+    if(this.activeSession){
+      this.activeSession.close(); //This will close the web-socket connection.
+      this.activeSession = null;
+    };
+
+    this.inputSource?.disconnect();
+    this.workletNode?.disconnect();
+    this.inputAudioContext?.close();
+    this.outputAudioContext?.close();
+    this.outputNode?.disconnect();
+  
+    this.callbacks.onStateChange(
+      ConnectionState.DISCONNECTED,
+    );
   };
 
 };

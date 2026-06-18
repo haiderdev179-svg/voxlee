@@ -12,7 +12,7 @@ import { useAudioStore } from "./store/useAudioStore";
 function ControlsPanel() {
 
   //Destructuring with the hook 
-  const {connect, connectionState, toggleMute, isMuted} = useAudioStore();
+  const {connect, connectionState, toggleMute, isMuted, disconnect} = useAudioStore();
  
   const [selectedDevice, setSelectedDevice] = useState<string>("");
  
@@ -88,9 +88,7 @@ function ControlsPanel() {
             </Button>
           ) : (
             <Button
-              onClick={()=>{
-                
-              }}
+              onClick={disconnect}
               disabled={isConnecting}
               variant="destructive"
               size="lg"
