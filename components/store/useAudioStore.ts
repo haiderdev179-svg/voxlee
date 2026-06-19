@@ -124,10 +124,27 @@ export const useAudioStore = create<AudioStore>()(
           },
         });
         set({ liveManagerInstance: manager });
-      }
+      };
+
+      const selectedLang = AVAILABLE_LANGUAGES.find(
+        (l) => l.code === state.selectedLanguage,
+      );
 
       // create session
-      manager.startSession();
+      manager.startSession({
+        selected_assistant_voice:
+          state.selectedAssistantVoice,
+        selected_launguage_code:
+          selectedLang?.code || "en-US",
+        selected_launguage_name:
+          selectedLang?.name || "English",
+        selected_launguage_region:
+          selectedLang?.region || "US",
+        description: state.selectedTopic,
+        selected_topic: state.selectedTopic,
+        selected_proefficent_level:
+          state.selectedProficiencyLevel,
+      });
     },
     disconnect: async ()=> {
       const state = get();
