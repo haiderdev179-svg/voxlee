@@ -25,21 +25,24 @@ export class LiveManager {
   private nextStartTime: number = 0;
   private sources = new Set<AudioBufferSourceNode>();
   private callbacks: LiveManagerCallbacks;
-  private isMuted: boolean;
+  private isMuted: boolean = false;
   private inputTranscription = "";
   private outputTranscription = "";
+  private sessionConfig: LiveConnectConfig | null = null;
+  private isUserDisconnect: boolean = false;
 
-  constructor(callbacks: LiveManagerCallbacks) {
+  constructor(callbacks: LiveManagerCallbacks, token: string) {
     this.ai = new GoogleGenAI({
       // Important: This is just for testing. In production we will use (ephemeral tokens)
-      apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY,
+      apiKey: token,
+      apiVersion: "v1alpha",  
     });
 
     this.callbacks = callbacks;
   }
 
   async startSession(connectConfig: ConnectConfig) {
-    try {
+        try {
       console.log("starting the session");
 
       this.callbacks.onStateChange(ConnectionState.CONNECTING);
@@ -58,6 +61,9 @@ export class LiveManager {
         inputAudioTranscription: {},
         outputAudioTranscription: {},
       };
+         
+      this.sessionConfig = config;
+
 
       this.activeSession = await this.ai.live.connect({
         model: MODEL,
@@ -71,7 +77,13 @@ export class LiveManager {
             this.callbacks.onStateChange(ConnectionState.ERROR);
             this.callbacks.onError("Could not connected.");
           },
-          onclose: (e) => console.log("Closed:", e.reason),
+          onclose: async (e) => {
+            console.log("Closed:", e.reason);
+            if (!this.isUserDisconnect) {
+              await this.reconnect();
+            }
+            this.isUserDisconnect = false;
+          }, 
         },
       });
 
@@ -104,6 +116,7 @@ export class LiveManager {
       // }
 
       this.workletNode.port.onmessage = (event) => {
+        if (!this.activeSession) return;
         // console.log("🎤 Audio chunk received", event.data);
         const audioData = createPCMBlob(event.data as Float32Array);
         this.activeSession?.sendRealtimeInput({
@@ -257,7 +270,44 @@ INSTRUCTIONS:
     }
   }
 
+  private async reconnect() {
+    if (!this.sessionConfig) return;
+    console.log("Reconnecting...");
+    this.callbacks.onStateChange(ConnectionState.CONNECTING);
+    try {
+      const res = await fetch("/api/token");
+      const { token } = await res.json();
+      this.ai = new GoogleGenAI({ apiKey: token.name, apiVersion: "v1alpha" });
+      this.activeSession = await this.ai.live.connect({
+        model: MODEL,
+        config: this.sessionConfig, // ✅ reuse existing config
+        callbacks: {
+          onopen: () => this.callbacks.onStateChange(ConnectionState.CONNECTED),
+          onmessage: this.handleMessage.bind(this),
+          onerror: (e) => {
+            this.callbacks.onStateChange(ConnectionState.ERROR);
+            this.callbacks.onError("Could not reconnect.");
+          },
+          onclose: async (e) => {
+            console.log("Closed:", e.reason);
+            if (!this.isUserDisconnect) {
+              await this.reconnect();
+            }
+            this.isUserDisconnect = false;
+          },
+        },
+      });
+      this.inputTranscription = "";
+      this.outputTranscription = "";
+    } catch (e) {
+      console.error("Reconnect failed:", e);
+      this.callbacks.onStateChange(ConnectionState.ERROR);
+      this.callbacks.onError("Reconnection failed.");
+    }
+  };
+
   disconnect() {
+    this.isUserDisconnect = true;
     this.stopAllAudio();
 
     if (this.activeSession) {

@@ -1,32 +1,32 @@
-"use client"
+"use client";
 
-import { useCallback, useEffect, useState } from "react"
-import { Check, ChevronsUpDown, Mic, MicOff } from "lucide-react"
+import { useCallback, useEffect, useState } from "react";
+import { Check, ChevronsUpDown, Mic, MicOff } from "lucide-react";
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { LiveWaveform } from "@/components/ui/live-waveform"
+} from "@/components/ui/dropdown-menu";
+import { LiveWaveform } from "@/components/ui/live-waveform";
 
 export interface AudioDevice {
-  deviceId: string
-  label: string
-  groupId: string
+  deviceId: string;
+  label: string;
+  groupId: string;
 }
 
 export interface MicSelectorProps {
-  value?: string
-  onValueChange?: (deviceId: string) => void
-  muted?: boolean
-  onMutedChange?: (muted: boolean) => void
-  disabled?: boolean
-  className?: string
+  value?: string;
+  onValueChange?: (deviceId: string) => void;
+  muted?: boolean;
+  onMutedChange?: (muted: boolean) => void;
+  disabled?: boolean;
+  className?: string;
 }
 
 export function MicSelector({
@@ -38,59 +38,52 @@ export function MicSelector({
   className,
 }: MicSelectorProps) {
   const { devices, loading, error, hasPermission, loadDevices } =
-    useAudioDevices()
-  const [selectedDevice, setSelectedDevice] = useState<string>(value || "")
-  const [internalMuted, setInternalMuted] = useState(false)
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+    useAudioDevices();
+  const [selectedDevice, setSelectedDevice] = useState<string>(value || "");
+  const [internalMuted, setInternalMuted] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // Use controlled muted if provided, otherwise use internal state
-  const isMuted = muted !== undefined ? muted : internalMuted
-
-  // Update internal state when controlled value changes
-  useEffect(() => {
-    if (value !== undefined) {
-      setSelectedDevice(value)
-    }
-  }, [value])
+  const isMuted = muted !== undefined ? muted : internalMuted;
 
   // Select first device by default
-  const defaultDeviceId = devices[0]?.deviceId || ""
+  const defaultDeviceId = devices[0]?.deviceId || "";
   useEffect(() => {
     if (!selectedDevice && defaultDeviceId) {
-      const newDevice = defaultDeviceId
-      setSelectedDevice(newDevice)
-      onValueChange?.(newDevice)
+      const newDevice = defaultDeviceId;
+      setSelectedDevice(newDevice);
+      onValueChange?.(newDevice);
     }
-  }, [defaultDeviceId, selectedDevice, onValueChange])
+  }, [defaultDeviceId, selectedDevice, onValueChange]);
 
   const currentDevice = devices.find((d) => d.deviceId === selectedDevice) ||
     devices[0] || {
       label: loading ? "Loading..." : "No microphone",
       deviceId: "",
-    }
+    };
 
   const handleDeviceSelect = (deviceId: string, e?: React.MouseEvent) => {
-    e?.preventDefault()
-    setSelectedDevice(deviceId)
-    onValueChange?.(deviceId)
-  }
+    e?.preventDefault();
+    setSelectedDevice(deviceId);
+    onValueChange?.(deviceId);
+  };
 
   const handleDropdownOpenChange = async (open: boolean) => {
-    setIsDropdownOpen(open)
+    setIsDropdownOpen(open);
     if (open && !hasPermission && !loading) {
-      await loadDevices()
+      await loadDevices();
     }
-  }
+  };
 
   const toggleMute = () => {
-    const newMuted = !isMuted
+    const newMuted = !isMuted;
     if (muted === undefined) {
-      setInternalMuted(newMuted)
+      setInternalMuted(newMuted);
     }
-    onMutedChange?.(newMuted)
-  }
+    onMutedChange?.(newMuted);
+  };
 
-  const isPreviewActive = isDropdownOpen && !isMuted
+  const isPreviewActive = isDropdownOpen && !isMuted;
 
   return (
     <DropdownMenu onOpenChange={handleDropdownOpenChange}>
@@ -100,7 +93,7 @@ export function MicSelector({
           size="sm"
           className={cn(
             "hover:bg-accent flex w-48 cursor-pointer items-center gap-1.5",
-            className
+            className,
           )}
           disabled={loading || disabled}
         >
@@ -143,8 +136,8 @@ export function MicSelector({
                 variant="ghost"
                 size="sm"
                 onClick={(e) => {
-                  e.preventDefault()
-                  toggleMute()
+                  e.preventDefault();
+                  toggleMute();
                 }}
                 className="h-8 gap-2"
               >
@@ -170,109 +163,107 @@ export function MicSelector({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }
 
 export function useAudioDevices() {
-  const [devices, setDevices] = useState<AudioDevice[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [hasPermission, setHasPermission] = useState(false)
+  const [devices, setDevices] = useState<AudioDevice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [hasPermission, setHasPermission] = useState(false);
 
   const loadDevicesWithoutPermission = useCallback(async () => {
     try {
-      setLoading(true)
-      setError(null)
+      setLoading(true);
+      setError(null);
 
-      const deviceList = await navigator.mediaDevices.enumerateDevices()
+      const deviceList = await navigator.mediaDevices.enumerateDevices();
 
       const audioInputs = deviceList
         .filter((device) => device.kind === "audioinput")
         .map((device) => {
           let cleanLabel =
-            device.label || `Microphone ${device.deviceId.slice(0, 8)}`
-          cleanLabel = cleanLabel.replace(/\s*\([^)]*\)/g, "").trim()
-
+            device.label || `Microphone ${device.deviceId.slice(0, 8)}`;
+          cleanLabel = cleanLabel.replace(/\s*\(.*$/, "").trim();
           return {
             deviceId: device.deviceId,
             label: cleanLabel,
             groupId: device.groupId,
-          }
-        })
+          };
+        });
 
-      setDevices(audioInputs)
+      setDevices(audioInputs);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to get audio devices"
-      )
-      console.error("Error getting audio devices:", err)
+        err instanceof Error ? err.message : "Failed to get audio devices",
+      );
+      console.error("Error getting audio devices:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
   const loadDevicesWithPermission = useCallback(async () => {
-    if (loading) return
+    if (loading) return;
 
     try {
-      setLoading(true)
-      setError(null)
+      setLoading(true);
+      setError(null);
 
       const tempStream = await navigator.mediaDevices.getUserMedia({
         audio: true,
-      })
-      tempStream.getTracks().forEach((track) => track.stop())
+      });
+      tempStream.getTracks().forEach((track) => track.stop());
 
-      const deviceList = await navigator.mediaDevices.enumerateDevices()
+      const deviceList = await navigator.mediaDevices.enumerateDevices();
 
       const audioInputs = deviceList
         .filter((device) => device.kind === "audioinput")
         .map((device) => {
           let cleanLabel =
-            device.label || `Microphone ${device.deviceId.slice(0, 8)}`
-          cleanLabel = cleanLabel.replace(/\s*\([^)]*\)/g, "").trim()
-
+            device.label || `Microphone ${device.deviceId.slice(0, 8)}`;
+          cleanLabel = cleanLabel.replace(/\s*\(.*$/, "").trim();
           return {
             deviceId: device.deviceId,
             label: cleanLabel,
             groupId: device.groupId,
-          }
-        })
+          };
+        });
 
-      setDevices(audioInputs)
-      setHasPermission(true)
+      setDevices(audioInputs);
+      setHasPermission(true);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to get audio devices"
-      )
-      console.error("Error getting audio devices:", err)
+        err instanceof Error ? err.message : "Failed to get audio devices",
+      );
+      console.error("Error getting audio devices:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [loading])
+  }, [loading]);
 
   useEffect(() => {
-    loadDevicesWithoutPermission()
-  }, [loadDevicesWithoutPermission])
+    loadDevicesWithoutPermission();
+  }, [loadDevicesWithoutPermission]);
 
   useEffect(() => {
     const handleDeviceChange = () => {
       if (hasPermission) {
-        loadDevicesWithPermission()
+        loadDevicesWithPermission();
       } else {
-        loadDevicesWithoutPermission()
+        loadDevicesWithoutPermission();
       }
-    }
+    };
 
-    navigator.mediaDevices.addEventListener("devicechange", handleDeviceChange)
+    navigator.mediaDevices.addEventListener("devicechange", handleDeviceChange);
 
     return () => {
       navigator.mediaDevices.removeEventListener(
         "devicechange",
-        handleDeviceChange
-      )
-    }
-  }, [hasPermission, loadDevicesWithPermission, loadDevicesWithoutPermission])
+        handleDeviceChange,
+      );
+    };
+  }, [hasPermission, loadDevicesWithPermission, loadDevicesWithoutPermission]);
 
   return {
     devices,
@@ -280,5 +271,5 @@ export function useAudioDevices() {
     error,
     hasPermission,
     loadDevices: loadDevicesWithPermission,
-  }
+  };
 }

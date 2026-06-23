@@ -58,7 +58,17 @@ export const useAudioStore = create<AudioStore>()(
       state.liveManagerInstance?.setMute(newState);
     },
     connect: async () => {
+      
       const state = get();
+
+      // get ephemeral token
+      const response = await fetch('/api/token');
+      if(!response.ok){
+           set({error: "Failed to generate token. "});
+      };
+
+      const {token} = await response.json();
+      // console.log("token:", token);
 
       if (
         state.connectionState === ConnectionState.CONNECTING ||
@@ -111,6 +121,7 @@ export const useAudioStore = create<AudioStore>()(
                   });
                   return { transcript: newTranscript };
                   };
+                  return {};
               };
             });
           },
@@ -122,7 +133,7 @@ export const useAudioStore = create<AudioStore>()(
               },
             }));
           },
-        });
+        }, token.name,);
         set({ liveManagerInstance: manager });
       };
 
@@ -156,6 +167,7 @@ export const useAudioStore = create<AudioStore>()(
          set({connectionState: ConnectionState.DISCONNECTED});
 
     };
+
     }
   })),
 );
