@@ -50,6 +50,10 @@ export class LiveManager {
       const config: LiveConnectConfig = {
         responseModalities: [Modality.AUDIO],
         speechConfig: {
+          // CHANGED: added languageCode so speech recognition locks to the selected language
+          // instead of auto-detecting per utterance (was causing English audio to
+          // sometimes get transcribed in Hindi script)
+          languageCode: connectConfig.selected_launguage_code,
           voiceConfig: {
             // replicatedVoiceConfig
             prebuiltVoiceConfig: {
@@ -168,6 +172,7 @@ INSTRUCTIONS:
    - Keep responses concise (1-3 sentences).
    - Ask open-ended questions to keep the user talking.
 4. **Tone**: Friendly, patient, and encouraging.
+5. **Audio Input Language**: The user is speaking ${config.selected_launguage_name} (${config.selected_launguage_region}). Transcribe their speech in that language and script only, even if their accent or pronunciation sounds ambiguous. Do not transcribe their speech in a different language or script.
     `;
   }
 
