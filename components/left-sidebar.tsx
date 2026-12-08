@@ -69,7 +69,7 @@ function LeftSidebar() {
       <div className="flex-1 overflow-y-auto px-4 py-6 space-y-8">
         {/* Language */}
         <div>
-          <SectionLabel icon={Globe}>Launguage</SectionLabel>
+          <SectionLabel icon={Globe}>Language</SectionLabel>
           <Select value={selectedLanguage} onValueChange={setSelectedLanguage} disabled={disabled}>
             <SelectTrigger className={triggerClass}>
               <SelectValue placeholder="Select language" />

@@ -79,7 +79,7 @@ export class LiveManager {
           onmessage: this.handleMessage.bind(this),
           onerror: (e) => {
             this.callbacks.onStateChange(ConnectionState.ERROR);
-            this.callbacks.onError("Could not connected.");
+            this.callbacks.onError("Could not connect.");
           },
           onclose: async (e) => {
             console.log("Closed:", e.reason);
@@ -151,7 +151,7 @@ export class LiveManager {
     } catch (e) {
       console.log(e);
       this.callbacks.onStateChange(ConnectionState.ERROR);
-      this.callbacks.onError("Could not connected.");
+      this.callbacks.onError("Could not connect.");
     }
   }
 
